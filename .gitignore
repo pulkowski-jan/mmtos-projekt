@@ -1,0 +1,7 @@
+.auctex-auto/
+*.aux
+*.pdf
+*.fdb_latexmk
+*.fls
+*.log
+*.out

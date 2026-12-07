@@ -1,0 +1,112 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper, margin=1.5cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[polish]{babel}
+\usepackage{xcolor}
+\definecolor{darkgreen}{HTML}{006400}
+\usepackage[colorlinks=true, linkcolor=darkgreen]{hyperref}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{icomma}
+
+
+\begin{document}
+\title{Sterowanie leczeniem i obserwowalność w modelu zakażenia wirusowego}
+\author{Antoni Antoszek, Jan Pulkowski}
+\maketitle
+
+Celem projektu jest zbadanie modelu infekcji wirusowej organizmu zadanym przez poniższy układ autonomicznych równań różniczkowych zwyczajnych:
+\begin{equation}
+  \label{eq:ode}
+  \left\{
+    \begin{aligned}
+      T' &= \lambda - d_1 T - rTV,\\
+      I' &= rTV - d_2 I,\\
+      V' &= kI - d_3 V,
+    \end{aligned}
+  \right.
+\end{equation}
+gdzie:
+\begin{itemize}
+  \item \(T, I, V\) to populacje odpowiednio zdrowych komórek docelowych (target cells), komórek zainfekowanych (infected cells) i cząsteczek wirusa (virions),
+  \item  \(d \in (0, \infty)^{3}\) to wektor tempa naturalnego obumierania odpowiednich cząstek (decay),
+  \item \(r > 0\) to tempo infekowania zdrowych komórek przez wirusa (infection rate),
+  \item \(\lambda > 0\) to stały dopływ komórek docelowych
+  \item \(k > 0\) to tempo uwalniania cząsteczek wirusa przez komórki zainfekowane.
+\end{itemize}
+
+Do modelu wprowadzamy sterowanie, reprezentujące działanie leki przeciwwirusowych -- ograniczenie namnażania wirusa, poprzez osłabienie jego możliwości infekowania nowych komórek, lub obniżenie tempa produkcji wirusa przez komórki zainfekowane. W efekcie otrzymujemy poniższy układ sterowania.
+\begin{equation}
+  \label{eq:control}
+  \left\{
+    \begin{aligned}
+      T'(t) &= \lambda - d_{1}T(t) - \eta(u_1(t))wt(t)V(t) \\
+      I'(t) &= \eta(u_1(t))rT(t)V(t) - d_{2}I(t) \\
+      V'(t) &= \eta(u_2(t))kI(t) - d_{3}V(t) \\
+      u &= (u_1, u_2) \in \mathcal{U}_{PC} \\
+      \eta &: [-1, 1] \ni v \mapsto (\frac{1 - v}{2}) \in [0,1]
+    \end{aligned}
+  \right.
+\end{equation}
+Dla sterowania leczeniem \(u\) wartość \((-1, -1)\) oznacza jego brak, a \((1, 1)\) jego pełną skuteczność.
+Za pomocą punktu stacjonarnego układu~\eqref{eq:ode} równego \((\frac{\lambda}{d_1}, 0, 0)\) reprezentujemy organizm zdrowy.
+
+Oznaczmy
+\[
+  x(t) := (T(t), I(t), V(t)),
+  \quad
+  T_H := \frac{\lambda}{d_1},
+  \quad
+  R := \frac{rk\lambda}{d_1d_2d_3}.
+\]
+Dla układu~\eqref{eq:control} przyjmujemy warunek początkowy \(x(0)=x_0\), gdzie
+
+\begin{equation}
+  \label{eq:start}
+  x_0 = (\frac{d_2d_3}{rk}, \frac{\lambda}{d_2}-\frac{d_1d_3}{rk}, \frac{k\lambda}{d_2d_3}-\frac{d_1}{r})
+  = (\frac{T_H}{R}, \frac{d_1d_3}{rk}(R-1), \frac{d_1}{r}(R-1)).
+\end{equation}
+Jest to drugi punkt stacjonarny układu~\eqref{eq:ode}.
+Aby zapewnić \(x_0\in(0,\infty)^{3}\), zakładamy \(R > 1\).
+
+Celem leczenia jest wyeliminowanie wirusa, przy jak najmniejszej szkodzie dla zainfekowanego organizmu, w związku z czym wprowadzamy poniższy funkcjonał kosztu i zbiór celu.
+\begin{align}
+  \label{eq:target} \mathcal{T} &= \{(T,I,V)\in[0,\infty)^{3} : T=\alpha T_H,\; I\leq\varepsilon_I,\; V\leq\varepsilon_V\},\\
+  \label{eq:cost} J(u) &= \int_0^{t_1} \frac{T_H-T(s)}{T_H} + \beta \lVert q(s)\rVert^2 ds,
+\end{align}
+gdzie
+\[
+  q(t) := (1-\eta(u_1(t)), 1-\eta(u_2(t)))
+\]
+oznacza intensywność terapii, \(\alpha \in (\frac{1}{R}, 1)\) oznacza poziom dostatecznej regeneracji,
+\(\varepsilon_I, \varepsilon_V > 0\) są progami stłumienia infekcji, a \(\beta \ge 0\) jest współczynnikiem kosztu terapii.
+
+Przyjęte zadanie sterowalności polega na minimalizacji funkcjonału \eqref{eq:cost} dla sterowań układu \eqref{eq:control}, przeprowadzających warunek początkowy \eqref{eq:start} do zbioru celu \eqref{eq:target}, to znaczy:
+
+\begin{equation*}
+  \label{eq:final}
+  \left\{
+    \begin{aligned}
+      T'(t) &= \lambda - d_{1}T(t) - \eta(u_1(t))rT(t)V(t) \\
+      I'(t) &= \eta(u_1(t))rT(t)V(t) - d_{2}I(t) \\
+      V'(t) &= \eta(u_2(t))kI(t) - d_{3}V(t) \\
+      u &= (u_1, u_2) \in \mathcal{U}_{PC} \\
+      x(0) &= (\frac{T_H}{R}, \frac{d_1d_3}{rk}(R-1), \frac{d_1}{r}(R-1))\\
+      x(t_1) &\in \{(T,I,V)\in[0,\infty)^3 : T=\alpha T_H,\; I\leq\varepsilon_I,\; V\leq\varepsilon_V\}\\
+      J(u) &= \int_0^{t_1} \frac{T_H-T(s)}{T_H} + \beta \lVert q(s)\rVert^2 ds \to \min
+    \end{aligned}
+  \right.
+\end{equation*}
+
+W praktyce możliwa do wyznaczenia jest jedynie populacja wirusa (np. na podstawie badań krwi), uzasadnione jest zatem postawienie pytania o obserwowalność układu \eqref{eq:ode} przy informacji
+\begin{equation}
+  \label{eq:observation}
+  y(t) := C x(t) \text{, gdzie } C :=
+  \begin{bmatrix}
+    0 & 0 & 1
+  \end{bmatrix}
+  \text{.}
+\end{equation}
+Celem projektu jest zbadanie obserwowalności linearyzacji układu wokół punktów równowagi oraz analiza możliwości odtworzenia stanu na podstawie powyższej informacji wzdłuż trajektorii odpowiadających wybranym, zadanym sterowaniom.
+
+\end{document}
